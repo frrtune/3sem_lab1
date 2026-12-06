@@ -157,7 +157,7 @@ class BinarySearchTree {
                    same_tree(first->left_, second->left_) &&
                    same_tree(first->right_, second->right_);
         }
-        void set_content(BinarySearchTree& tree, Node* root, size_t size) {
+        void set_content(BinarySearchTree& tree, Node* root, size_t size) const {
             tree.root_ = root;
             tree.size_ = size;
         }
@@ -265,12 +265,12 @@ class BinarySearchTree {
                         {2, 0, 1}
                     };
                     while (!stack_.empty()) {
-                        Frame& Frame = stack_.back();
-                        if (Frame.step == 3) {
+                        Frame& frame = stack_.back();
+                        if (frame.step == 3) {
                             stack_.pop_back();
                             continue;
                         }
-                        const Node* node = Frame.node;
+                        const Node* node = frame.node;
                         size_t action = actions[order_][frame.step++];
                         if (action == 0) {
                             current_ = node;
