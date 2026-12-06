@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <vector>
 #include "../binary_tree/binary_search_tree.hpp"
+#include "../binary_tree/rb_tree.hpp"
 
 namespace {
 std::vector<int> Traversed(const BinarySearchTree<int, int>& tree, TraversalOrder order) {
@@ -89,26 +90,50 @@ TEST_F(BinarySearchTreeTest, HeightIsThree) {
     EXPECT_EQ(tree.GetHeight(), 3u);
 }
 
-TEST(BinarySearchTreeRBTTest, BalancedTreeSatisfiesRedBlackProperties) {
-    BinarySearchTree<int, int> rbt(true);
-    for (int value : {1, 2, 3, 4, 5, 6, 7}) rbt.Insert(value, value);
-    EXPECT_TRUE(rbt.IsRedBlack());
+TEST(RedBlackTreeTest, BalancedTreeSatisfiesRedBlackProperties) {
+    RedBlackTree<int, int> rbt;
+
+    for (int value : {1, 2, 3, 4, 5, 6, 7}) {
+        EXPECT_TRUE(rbt.Insert(value, value));
+        EXPECT_TRUE(rbt.IsRedBlack());
+    }
+
+    EXPECT_EQ(rbt.GetCount(), 7u);
 }
 
-TEST(BinarySearchTreeRBTTest, BalanceMethodFixesUnbalancedTree) {
-    BinarySearchTree<int, int> rbt;
-    for (int value : {1, 2, 3, 4, 5, 6, 7}) rbt.Insert(value, value);
-    EXPECT_FALSE(rbt.IsRedBlack());
-    rbt.Balance();
+TEST(RedBlackTreeTest, ConstructorBalancesBinarySearchTree) {
+    BinarySearchTree<int, int> bst;
+
+    for (int value : {1, 2, 3, 4, 5, 6, 7}) {
+        bst.Insert(value, value);
+    }
+
+    RedBlackTree<int, int> rbt(bst);
+
     EXPECT_TRUE(rbt.IsRedBlack());
+    EXPECT_EQ(rbt.GetCount(), bst.GetCount());
+    EXPECT_LT(rbt.GetHeight(), bst.GetHeight());
+
+    for (int value : {1, 2, 3, 4, 5, 6, 7}) {
+        EXPECT_TRUE(rbt.Contains(value));
+        ASSERT_NE(rbt.Find(value), nullptr);
+        EXPECT_EQ(*rbt.Find(value), value);
+    }
 }
 
-TEST(BinarySearchTreeRBTTest, BalancedTreeRemoveMaintainsProperties) {
-    BinarySearchTree<int, int> rbt(true);
-    for (int value : {4, 2, 6, 1, 3, 5, 7}) rbt.Insert(value, value);
+TEST(RedBlackTreeTest, BalancedTreeRemoveMaintainsProperties) {
+    RedBlackTree<int, int> rbt;
+
+    for (int value : {4, 2, 6, 1, 3, 5, 7}) {
+        rbt.Insert(value, value);
+    }
+
+    ASSERT_TRUE(rbt.IsRedBlack());
+
+    EXPECT_TRUE(rbt.Remove(2));
     EXPECT_TRUE(rbt.IsRedBlack());
-    rbt.Remove(2);
-    EXPECT_TRUE(rbt.IsRedBlack());
+    EXPECT_FALSE(rbt.Contains(2));
+    EXPECT_EQ(rbt.GetCount(), 6u);
 }
 
 TEST_F(BinarySearchTreeTest, MapTransformsValues) {
