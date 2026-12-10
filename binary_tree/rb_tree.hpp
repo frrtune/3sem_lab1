@@ -6,8 +6,8 @@
 template <typename TKey, typename TValue>
 class RedBlackTree : public BinarySearchTree<TKey, TValue> {
     private:
-        typedef BinarySearchTree<TKey, TValue> Base;
-        typedef typename Base::Node Node;
+        using Base = BinarySearchTree<TKey, TValue>;
+        using Node = typename Base::Node;
         using Base::root_;
         using Base::size_;
         using Base::less;
@@ -16,15 +16,38 @@ class RedBlackTree : public BinarySearchTree<TKey, TValue> {
         using Base::min_node;
         using Base::find;
 
+        struct RBNode : Node {
+            bool red_;
+            RBNode(const TKey& key, const TValue& value,
+                bool red = true)
+                : Node(key, value), red_(red) {}
+        };
+
+        bool& color(Node* node) const {
+            return static_cast<RBNode*>(node)->red_;
+        }
         bool is_red(const Node* node) const {
-            return node != nullptr && node->red_;
+            return node != nullptr && static_cast<const RBNode*>(node)->red_;
+        }
+        Node* clone_rb(const Node* source) const {
+            if (source == nullptr) return nullptr;
+            Node* copy = new RBNode(source->key_, source->value_, is_red(source));
+            copy->height_ = source->height_;
+            try {
+                copy->left_ = clone_rb(source->left_);
+                copy->right_ = clone_rb(source->right_);
+            } catch (...) {
+                this->destroy(copy);
+                throw;
+            }
+            return copy;
         }
         Node* rotate_left(Node* node) {
             Node* pivot = node->right_;
             node->right_ = pivot->left_;
             pivot->left_ = node;
-            pivot->red_ = node->red_;
-            node->red_ = true;
+            color(pivot) = color(node);
+            color(node) = true;
             update_height(node);
             update_height(pivot);
             return pivot;
@@ -33,16 +56,16 @@ class RedBlackTree : public BinarySearchTree<TKey, TValue> {
             Node* pivot = node->left_;
             node->left_ = pivot->right_;
             pivot->right_ = node;
-            pivot->red_ = node->red_;
-            node->red_ = true;
+            color(pivot) = color(node);
+            color(node) = true;
             update_height(node);
             update_height(pivot);
             return pivot;
         }
         void flip_colors(Node* node) {
-            node->red_ = !node->red_;
-            node->left_->red_ = !node->left_->red_;
-            node->right_->red_ = !node->right_->red_;
+            color(node) = !color(node);
+            color(node->left_) = !color(node->left_);
+            color(node->right_) = !color(node->right_);
         }
         Node* move_red_left(Node* node) {
             flip_colors(node);
@@ -71,7 +94,7 @@ class RedBlackTree : public BinarySearchTree<TKey, TValue> {
         Node* rb_insert(Node* node, const TKey& key, const TValue& value, bool& inserted) {
             if (node == nullptr) {
                 inserted = true;
-                return new Node(key, value, true);
+                return new RBNode(key, value, true);
             }
             if (less(key, node->key_)) {
                 node->left_ = rb_insert(node->left_, key, value, inserted);
@@ -104,7 +127,7 @@ class RedBlackTree : public BinarySearchTree<TKey, TValue> {
                     Node* new_right = rb_detach_min(node->right_);
                     successor->left_ = node->left_;
                     successor->right_ = new_right;
-                    successor->red_ = node->red_;
+                    color(successor) = color(node);
                     delete node;
                     node = successor;
                 } else {
@@ -124,26 +147,35 @@ class RedBlackTree : public BinarySearchTree<TKey, TValue> {
         }
     public:
         RedBlackTree() : Base() {}
-        RedBlackTree(const RedBlackTree& tree) : Base(tree) {}
+        RedBlackTree(const RedBlackTree& tree) : Base() {
+            root_ = clone_rb(tree.root_);
+            size_ = tree.size_;
+        }
 
         explicit RedBlackTree(const BinarySearchTree<TKey, TValue>& tree) : Base() {
             auto insert_pair = [&](const TKey& key, const TValue& value) { this->Insert(key, value); };
             tree.Traverse(TraversalOrder::LeftRootRight, insert_pair);
         }
-        RedBlackTree& operator=(const RedBlackTree& tree) = default;
+        RedBlackTree& operator=(const RedBlackTree& tree) {
+            if (this != &tree) {
+                RedBlackTree copy(tree);
+                this->swap(copy);
+            }
+            return *this;
+        }
 
         bool Insert(const TKey& key, const TValue& value) override {
             bool inserted = false;
             root_ = rb_insert(root_, key, value, inserted);
-            root_->red_ = false;
+            color(root_) = false;
             if (inserted) size_++;
             return inserted;
         }
         bool Remove(const TKey& key) override {
             if (find(root_, key) == nullptr) return false;
-            if (!is_red(root_->left_) && !is_red(root_->right_)) root_->red_ = true;
+            if (!is_red(root_->left_) && !is_red(root_->right_)) color(root_) = true;
             root_ = rb_remove(root_, key);
-            if (root_ != nullptr) root_->red_ = false;
+            if (root_ != nullptr) color(root_) = false;
             size_--;
             return true;
         }
@@ -160,6 +192,15 @@ class RedBlackTree : public BinarySearchTree<TKey, TValue> {
             return this->template where_to<RedBlackTree<TKey, TValue>>(predicate);
         }
         RedBlackTree<TKey, TValue> GetSubtree(const TKey& key) const {
-            return this->template subtree_to<RedBlackTree<TKey, TValue>>(key);
+            Node* node = find(root_, key);
+            if (node == nullptr) {
+                throw InvalidArgumentError("key is not found");
+            }
+            RedBlackTree<TKey, TValue> result;
+            auto visitor = [&](const TKey& current_key, const TValue& value) {
+                result.Insert(current_key, value);
+            };
+            this->traverse(node, TraversalOrder::RootLeftRight, visitor);
+            return result;
         }
 };
