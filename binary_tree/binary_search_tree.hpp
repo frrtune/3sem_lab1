@@ -1,32 +1,15 @@
 #pragma once
 
 
-#include <vector>
+#include "tree_node.hpp"
+#include "tree_enumerator.hpp"
 #include "../2sem_lab5/exceptions/exceptions.hpp"
 
-
-enum TraversalOrder {
-    RootLeftRight,
-    RootRightLeft,
-    LeftRightRoot,
-    LeftRootRight,
-    RightLeftRoot,
-    RightRootLeft
-};
 
 template <typename TKey, typename TValue>
 class BinarySearchTree {
     protected:
-        struct Node {
-            TKey key_;
-            TValue value_;
-            Node* left_;
-            Node* right_;
-            size_t height_;
-            bool red_;
-            Node(const TKey& key, const TValue& value, bool red = false) 
-            : key_(key), value_(value), left_(nullptr), right_(nullptr), height_(1), red_(red) {}
-        };
+        using Node = TreeNode<TKey, TValue>;
         Node* root_;
         size_t size_;
 
@@ -55,7 +38,6 @@ class BinarySearchTree {
             if (source == nullptr) return nullptr;
             Node* copy = new Node(source->key_, source->value_);
             copy->height_ = source->height_;
-            copy->red_ = source->red_;
             try {
                 copy->left_ = clone(source->left_);
                 copy->right_ = clone(source->right_);
@@ -170,7 +152,6 @@ class BinarySearchTree {
             }
             Result result;
             Node* copy = clone(node);
-            copy->red_ = false;
             set_content(result, copy, count_nodes(node));
             return result;
         }
@@ -224,96 +205,6 @@ class BinarySearchTree {
             return node;
         }
     public:
-        class TreeEnumerator {
-            private:
-                struct Frame {
-                    const Node* node;
-                    size_t step;
-                };
-                const Node* root_;
-                const Node* current_;
-                size_t size_;
-                size_t position_;
-                TraversalOrder order_;
-                std::vector<Frame> stack_;
-                friend class BinarySearchTree<TKey, TValue>;
-                TreeEnumerator(const Node* root, size_t size, TraversalOrder order) : root_(root), current_(nullptr), size_(size),
-                    position_(0), order_(order) {
-                        if (root_ != nullptr) {
-                            stack_.push_back({root_, 0});
-                        }
-                }
-                bool is_inside() const {
-                    return current_ != nullptr;
-                }
-            public:
-                bool HasNext() const {
-                    return position_ < size_;
-                }
-                bool Next() {
-                    if (!HasNext()) {
-                        current_ = nullptr;
-                        position_ = size_ + 1;
-                        return false;
-                    }
-                    const size_t actions[6][3] = {
-                        {0, 1, 2}, //0 - корень, 1 - лево, 2 - право
-                        {0, 2, 1},
-                        {1, 2, 0},
-                        {1, 0, 2},
-                        {2, 1, 0},
-                        {2, 0, 1}
-                    };
-                    while (!stack_.empty()) {
-                        Frame& frame = stack_.back();
-                        if (frame.step == 3) {
-                            stack_.pop_back();
-                            continue;
-                        }
-                        const Node* node = frame.node;
-                        size_t action = actions[order_][frame.step++];
-                        if (action == 0) {
-                            current_ = node;
-                            ++position_;
-                            return true;
-                        }
-                        const Node* child =
-                            action == 1 ? node->left_ : node->right_;
-                        if (child != nullptr) {
-                            stack_.push_back({child, 0});
-                        }
-                    }
-                    current_ = nullptr;
-                    position_ = size_ + 1;
-                    return false;
-                }
-                const TKey& GetCurrentKey() const {
-                    if (!is_inside())
-                        throw RangeError(position_, size_);
-
-                    return current_->key_;
-                }
-                const TValue& GetCurrentValue() const {
-                    if (!is_inside())
-                        throw RangeError(position_, size_);
-
-                    return current_->value_;
-                }
-                bool TryGetCurrent(TKey& key, TValue& value) const {
-                    if (!is_inside()) return false;
-                    key = GetCurrentKey();
-                    value = GetCurrentValue();
-                    return true;
-                }
-                void Reset() {
-                    stack_.clear();
-                    current_ = nullptr;
-                    position_ = 0;
-                    if (root_ != nullptr) {
-                        stack_.push_back({root_, 0});
-                    }
-                }
-        };
         BinarySearchTree() : root_(nullptr), size_(0) {}
         BinarySearchTree(const BinarySearchTree& tree) : root_(clone(tree.root_)), size_(tree.size_) {}
         BinarySearchTree& operator=(const BinarySearchTree& tree) {
@@ -363,8 +254,8 @@ class BinarySearchTree {
         void Traverse(TraversalOrder order, Visitor visit) const {
             traverse(root_, order, visit);
         }
-        TreeEnumerator GetEnumerator(TraversalOrder order = TraversalOrder::LeftRootRight) const {
-            return TreeEnumerator(root_, size_, order);
+        TreeEnumerator<TKey, TValue> GetEnumerator(TraversalOrder order = TraversalOrder::LeftRootRight) const {
+            return TreeEnumerator<TKey, TValue>(root_, size_, order);
         }
 
         //map, reduce, where
