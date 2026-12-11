@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "tree_node.hpp"
-#include "2sem_lab5/exceptions/exceptions.hpp"
+#include "../2sem_lab5/exceptions/exceptions.hpp"
 
 template <typename TKey, typename TValue>
 class TreeEnumerator {
