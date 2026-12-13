@@ -3,7 +3,7 @@
 #include <iostream>
 #include <string>
 #include <ctime>
-#include "../2sem_lab5/exceptions/exceptions.hpp"
+#include "../../containers/exceptions/exceptions.hpp"
 
 struct PersonID {
     size_t number_;
@@ -50,6 +50,18 @@ class Person {
             }
             time_t GetBirthDate() const {
                 return birth_date_;
+            }
+            int GetAge() const {
+                time_t now = std::time(nullptr);
+                std::tm birth = *std::localtime(&birth_date_);
+                std::tm current = *std::localtime(&now);
+                int age = current.tm_year - birth.tm_year;
+                if (current.tm_mon < birth.tm_mon ||
+                    (current.tm_mon == birth.tm_mon &&
+                    current.tm_mday < birth.tm_mday)) {
+                    age--;
+                }
+                return age;
             }
             std::string GetFullName() const {
                 if (middle_name_.empty()) return first_name_ + " " + last_name_;

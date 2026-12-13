@@ -3,7 +3,7 @@
 
 #include "tree_node.hpp"
 #include "tree_enumerator.hpp"
-#include "../2sem_lab5/exceptions/exceptions.hpp"
+#include "../../containers/exceptions/exceptions.hpp"
 
 
 template <typename TKey, typename TValue>
@@ -52,6 +52,10 @@ class BinarySearchTree {
             if (less(key, node->key_)) return find(node->left_, key);
             if (less(node->key_, key)) return find(node->right_, key);
             return node;
+        }
+        TValue* Find(const TKey& key) {
+            Node* node = find(root_, key);
+            return node == nullptr ? nullptr : &node->value_;
         }
         Node* min_node(Node* node) {
             while (node->left_ != nullptr) {
